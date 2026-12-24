@@ -27,6 +27,7 @@ pin_age <- function(pin,
                     timespan = "years",
                     allow.temp = FALSE) {
 
+  date_name <- deparse(substitute(date))
   date <- as.Date(date)
   checkmate::assert_date(date, any.missing = FALSE)
   checkmate::assert_choice(timespan, choices = c("years",
@@ -39,21 +40,30 @@ pin_age <- function(pin,
             as.character(date), ".")
   } else if (length(date) == length(pin)) {
     message("The age is calculated relative to the '",
-            deparse(substitute(date)), "' date")
+            date_name, "' date")
   } else {
     stop("Multiple dates used.")
   }
-  hetuframe <- hetu(pin)
+  # allow.temp = TRUE makes hetu() return one row per input PIN, so the rows
+  # stay aligned with pin and date. Temporary PINs are excluded below unless
+  # they are explicitly allowed.
+  hetuframe <- hetu(pin, allow.temp = TRUE)
   date <- lubridate::ymd(date)
 
-  all_pins <- pin
-  all_pins[!hetuframe$valid.pin] <- NA
-  if (length(date) > 1) {
-    valid_diff <- !is.na(all_pins) & !is.na(date)
-  } else {
-    valid_diff <- !is.na(all_pins)
+  valid_pin <- hetuframe$valid.pin
+  if (!allow.temp) {
+    valid_pin <- valid_pin & !hetuframe$is.temp
   }
-  pin <- all_pins[valid_diff]
+  valid_diff <- !is.na(valid_pin) & valid_pin
+  if (length(date) > 1) {
+    valid_diff <- valid_diff & !is.na(date)
+    date <- date[valid_diff]
+  }
+
+  all_age <- rep(as.integer(NA), length(pin))
+  if (!any(valid_diff)) {
+    return(all_age)
+  }
 
   pin_dates <- as.Date(hetuframe$date[valid_diff])
 
@@ -69,7 +79,6 @@ pin_age <- function(pin,
   age <- suppressMessages(as.integer(diff %/% timespan_lubridate))
   if (any(date < pin_dates)) warning("Negative age(s).")
 
-  all_age <- rep(as.integer(NA), length(all_pins))
   all_age[valid_diff] <- age
   all_age
 }

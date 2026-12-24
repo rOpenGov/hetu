@@ -139,3 +139,32 @@ test_that("hetu_control_char works correctly", {
   expect_error(hetu_control_char("010101Q010", with.century = TRUE))
   expect_error(hetu_control_char("0101010101", with.century = FALSE))
 })
+
+test_that("extracted values stay aligned with the input vector", {
+  pins <- c("010101-0101", "010101-900R", "131052-308T")
+  expect_equal(pin_ctrl(pins), c(TRUE, NA, TRUE))
+  expect_equal(pin_ctrl(pins, allow.temp = TRUE), c(TRUE, TRUE, TRUE))
+  expect_equal(pin_date(pins), as.Date(c("1901-01-01", NA, "1952-10-13")))
+  expect_equal(hetu(pins, extract = "sex"), c("Female", NA, "Female"))
+  unreadable <- c("010101-0101", "foo", "131052-308T", NA)
+  expect_length(suppressWarnings(pin_ctrl(unreadable)), 4)
+  expect_equal(suppressWarnings(pin_ctrl(unreadable))[c(1, 3)], c(TRUE, TRUE))
+})
+
+test_that("pin_age() keeps ages aligned with PINs and dates", {
+  # One date per person, with an invalid PIN first
+  pins <- c("320101-0101", "010101-0101", "111111-111C")
+  dates <- as.Date(c("2000-01-01", "1990-01-01", "2010-01-01"))
+  expect_equal(suppressMessages(pin_age(pins, date = dates)), c(NA, 89L, 98L))
+  # A temporary PIN in the middle of the vector
+  pins <- c("320101-0101", "131052-308T", "010199-9001", "111111-111C")
+  expect_equal(suppressMessages(pin_age(pins, date = "2020-01-01")),
+               c(NA, 67L, NA, 108L))
+  expect_equal(suppressMessages(pin_age(pins, date = "2020-01-01",
+                                        allow.temp = TRUE)),
+               c(NA, 67L, 21L, 108L))
+  expect_equal(suppressMessages(pin_age("010101-900R", date = "2020-01-01",
+                                        allow.temp = TRUE)), 119L)
+  expect_equal(suppressMessages(pin_age("010101-900R", date = "2020-01-01")),
+               NA_integer_)
+})

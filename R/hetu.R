@@ -282,12 +282,12 @@ hetu <- function(pin, extract = NULL, allow.temp = FALSE, diagnostic = FALSE,
         return(object)
       }
     } else {
-      object <- subset(quickdf(object), is_temp_test == FALSE)
-      if (dim(object)[1] == 0) {
-        return(NA)
-      } else {
-        return(unname(do.call("c", object[extract])))
-      }
+      # Return one element per input PIN so that the result stays aligned
+      # with the input vector. Temporary PINs, and PINs whose personal
+      # number cannot be read, are returned as NA instead of being dropped.
+      result <- unname(do.call("c", object[extract]))
+      result[is.na(is_temp_test) | is_temp_test] <- NA
+      return(result)
     }
   } else if (allow.temp == TRUE) {
     # If temporary PINs are allowed, print the whole data frame normally
