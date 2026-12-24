@@ -168,3 +168,11 @@ test_that("pin_age() keeps ages aligned with PINs and dates", {
   expect_equal(suppressMessages(pin_age("010101-900R", date = "2020-01-01")),
                NA_integer_)
 })
+
+test_that("rpin() respects a one-day date range", {
+  x <- rpin(5, start.date = "2000-06-15", end.date = "2000-06-15")
+  expect_true(all(pin_date(x) == as.Date("2000-06-15")))
+  y <- rpin(20, start.date = "2010-01-01", end.date = "2010-01-03")
+  expect_true(all(pin_date(y) >= as.Date("2010-01-01") &
+                    pin_date(y) <= as.Date("2010-01-03")))
+})

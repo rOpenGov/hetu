@@ -84,9 +84,10 @@ rpin <- function(n,
 
   # Oversample a bit to make up for filtered PINs (duplicates, PINs with
   # inadequate personal numbers)
-  rdates <- sample(start_date:end_date,
-                   size = n,
-                   replace = TRUE)
+  # Sample day offsets with sample.int(): sample(start_date:end_date) would
+  # treat a single date after 1970-01-01 as the number of days 1:x
+  n_days <- as.integer(end_date - start_date) + 1L
+  rdates <- start_date + sample.int(n_days, size = n, replace = TRUE) - 1L
 
   rdates <- as.Date(rdates, origin = "1970-01-01")
 
