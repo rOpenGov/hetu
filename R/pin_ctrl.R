@@ -58,6 +58,11 @@ bid_ctrl <- function(bid) {
     bid <- as.character(bid)
   }
 
+  # A missing Business ID cannot be checked
+  if (is.na(bid)) {
+    return(NA)
+  }
+
   # Check bid number of characters
   if (nchar(bid) != 9) {
     warning(paste("Invalid number of characters in Business ID", bid))
@@ -82,6 +87,10 @@ bid_ctrl <- function(bid) {
 
   # Calculate if BID is correct using Mod 11-2
   x <- substr(bid, start = 1, stop = 7)
+  if (!grepl("^[0-9]{7}$", x)) {
+    warning(paste("Invalid characters in Business ID", bid))
+    return(FALSE)
+  }
   x_control <- substr(bid, start = 9, stop = 9)
   x <- as.numeric(unlist(strsplit(x, split = "")))
   x <- x * c(7, 9, 10, 5, 8, 4, 2)

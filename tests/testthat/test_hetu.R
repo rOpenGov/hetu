@@ -176,3 +176,18 @@ test_that("rpin() respects a one-day date range", {
   expect_true(all(pin_date(y) >= as.Date("2010-01-01") &
                     pin_date(y) <= as.Date("2010-01-03")))
 })
+
+test_that("bid_ctrl() handles missing and non-numeric Business IDs", {
+  expect_equal(bid_ctrl(c("0737546-2", NA)), c(TRUE, NA))
+  expect_warning(res <- bid_ctrl("A737546-2"))
+  expect_false(res)
+  # remainder 10 gives the valid check digit 1
+  expect_true(bid_ctrl("4237376-1"))
+})
+
+test_that("rbid() also generates Business IDs with check digit 1", {
+  set.seed(1)
+  x <- rbid(2000)
+  expect_true(all(bid_ctrl(x)))
+  expect_true(any(substr(x, 9, 9) == "1"))
+})

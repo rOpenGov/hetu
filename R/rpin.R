@@ -187,16 +187,15 @@ rbid <- function(n) {
   # transpose matrix to perform row-wise multiplication
   bid_frame$check <- rowSums(t(t(bid_frame) * c(7, 9, 10, 5, 8, 4, 2))) %% 11
 
-  # as a result of this, only checknums 0-9 should remain
+  # remainder 1 gives no valid check digit, so these numbers are removed
+  # before the remainder is turned into a check digit (remainder 10 gives
+  # the valid check digit 1 and must be kept)
+  bid_frame <- bid_frame[bid_frame$check != 1, ]
+
+  # remainder 0 gives check digit 0, remainders 2-10 give 11 - remainder
   bid_frame$check <- ifelse(test = bid_frame$check %in% c(2:10),
                             yes = (11 - bid_frame$check),
                             no = bid_frame$check)
-
-  # this removes BIDs with invalid checknum 1
-  bid_frame$valid.bid <- ifelse(bid_frame$check == 1, FALSE, TRUE)
-
-  # choose only BIDs with valid control character
-  bid_frame <- bid_frame[bid_frame$valid.bid, ]
 
   # Produce a vector of finalized BIDs
   bids <- rep(NA, nrow(bid_frame))
